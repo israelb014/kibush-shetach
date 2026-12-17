@@ -40,8 +40,12 @@ export class Game {
   private hudCache = { pct: -1, score: -1, lives: -1, time: -1, powers: '' };
   private plabels = new Map<number, HTMLElement>();
   private fpsAcc = { t: 0, n: 0, fps: 60 };
-  /** for tests: deterministic stepping */
+  /** for tests: a bot instead of the player, and faster game time on slow (software-rendered) browsers */
   autoplay: null | ((sim: Sim) => void) = null;
+  timeScale = 1;
+  /** test hook (?render=lazy): draw only every 20th frame, for software-rendered CI browsers */
+  private lazy = new URLSearchParams(location.search).get('render') === 'lazy';
+  private frameNo = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.world = new World3D(canvas);
@@ -66,11 +70,13 @@ export class Game {
 
   async start(): Promise<void> {
     await this.world.load();
-    this.world.setQuality(this.data.settings.quality);
+    const qp = new URLSearchParams(location.search).get('quality');
+    this.world.setQuality(qp === 'low' || qp === 'medium' || qp === 'high' ? qp : this.data.settings.quality);
     this.world.setDrone(this.data.drone);
     setAudio(this.data.settings);
     this.showTitle();
-    requestAnimationFrame((t) => { this.last = t; this.frame(t); });
+    this.last = performance.now();
+    requestAnimationFrame((t) => this.frame(t));
     if (platform() === 'android') setTimeout(() => this.androidUpdate(), 2500);
     if (platform() === 'desktop') window.desktop!.onUpdate((state, v) => { if (state === 'downloaded') this.desktopUpdate(v); });
   }
@@ -613,38 +619,41 @@ export class Game {
   }
 
   // ---------------- loop ----------------
-  private frame(t: number): void {
+  private frame(_ts: number): void {
     requestAnimationFrame((n) => this.frame(n));
+    // one clock for everything: performance.now (rAF timestamps can lag behind real time in some browsers)
+    const t = performance.now();
     let dt = (t - this.last) / 1000;
     this.last = t;
     if (!(dt > 0)) dt = 0;
     dt = Math.min(dt, 0.1);
     this.input.poll(t);
+    this.frameNo++;
+    const draw = !this.lazy || this.frameNo % 20 === 0;
     this.fpsAcc.t += dt; this.fpsAcc.n++;
     if (this.fpsAcc.t > 1) { this.fpsAcc.fps = this.fpsAcc.n / this.fpsAcc.t; this.fpsAcc.t = 0; this.fpsAcc.n = 0; }
-    if (this.screen === 'garage') { this.world.updateGarage(dt); this.world.render(); return; }
+    if (this.screen === 'garage') { this.world.updateGarage(dt); if (draw) this.world.render(); return; }
     if (this.screen === 'levels') { return; }
     const s = this.sim;
     if (s && (this.screen === 'game' || this.screen === 'win' || this.screen === 'lose')) {
       if (this.screen === 'game' && !this.paused) {
         if (this.readyT > 0) this.readyT -= dt;
         else {
-          if (this.autoplay) this.autoplay(s);
-          else s.setInput(this.input.dir());
-          let left = dt;
-          while (left > 1e-6) { const st = Math.min(left, 1 / 120); s.step(st); left -= st; }
+          if (!this.autoplay) s.setInput(this.input.dir());
+          let left = dt * this.timeScale;
+          while (left > 1e-6) { if (this.autoplay) this.autoplay(s); const st = Math.min(left, 1 / 120); s.step(st); left -= st; }
           const ev = s.drainEvents();
           if (ev.length) this.handle(ev);
         }
         this.updateHud();
       }
       if (!this.paused) this.world.update(dt, s);
-      this.world.render();
+      if (draw) this.world.render();
       return;
     }
-    if (this.screen === 'pause' || (this.screen === 'settings' && this.settingsFrom === 'pause')) { this.world.render(); return; }
+    if (this.screen === 'pause' || (this.screen === 'settings' && this.settingsFrom === 'pause')) { if (draw) this.world.render(); return; }
     this.world.update(dt, null);
-    this.world.render();
+    if (draw) this.world.render();
   }
 
   fps(): number { return this.fpsAcc.fps; }

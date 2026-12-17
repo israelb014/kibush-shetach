@@ -135,6 +135,9 @@ export class World3D {
   private dir = new THREE.DirectionalLight(0xffffff, 2.2);
   private dronePt = new THREE.PointLight(0x7fe6ff, 6, 9, 1.6);
   private shake = 0;
+  private envTex: THREE.Texture;
+  /** test hook: render resolution override (e.g. 0.5 on software-rendered CI browsers) */
+  resScale = Number(new URLSearchParams(location.search).get('res')) || 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
@@ -142,7 +145,8 @@ export class World3D {
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     const pm = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environment = this.envTex;
     this.scene.environmentIntensity = 0.55;
     this.capTex = new THREE.DataTexture(this.capData, W, H, THREE.RGFormat, THREE.FloatType);
     this.capTex.magFilter = this.capTex.minFilter = THREE.NearestFilter;
@@ -180,7 +184,9 @@ export class World3D {
   setQuality(q: Quality): void {
     this.quality = q;
     const dpr = window.devicePixelRatio || 1;
-    this.renderer.setPixelRatio(q === 'low' ? Math.min(1, dpr) : q === 'medium' ? Math.min(1.5, dpr) : Math.min(2, dpr));
+    this.renderer.setPixelRatio(this.resScale || (q === 'low' ? Math.min(1, dpr) : q === 'medium' ? Math.min(1.5, dpr) : Math.min(2, dpr)));
+    this.scene.environment = q === 'low' ? null : this.envTex;
+    this.hemi.intensity = q === 'low' ? 1.8 : 1.1;
     if (q === 'low') { this.composer?.dispose(); this.composer = null; this.bloom = null; }
     else if (!this.composer) {
       const size = this.renderer.getSize(new THREE.Vector2());
@@ -627,7 +633,7 @@ export class World3D {
     if (!this.garage) {
       const scene = new THREE.Scene();
       scene.background = new THREE.Color('#08121c');
-      scene.environment = this.scene.environment;
+      scene.environment = this.envTex;
       scene.environmentIntensity = 0.8;
       scene.fog = new THREE.Fog('#08121c', 18, 60);
       scene.add(new THREE.HemisphereLight(0xaee8ff, 0x0a0e14, 1.4));

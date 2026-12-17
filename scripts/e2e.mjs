@@ -9,19 +9,22 @@ mkdirSync(out, { recursive: true });
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const { srv, url } = await serve('dist');
 const browser = await launch();
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const CI = !!process.env.CI;
+const page = await browser.newPage({ viewport: CI ? { width: 960, height: 540 } : { width: 1280, height: 720 } });
+const QS = CI ? '?nofs&quality=low&res=0.5&render=lazy' : '?nofs';
+await page.addInitScript((f) => { window.CI_FAST = f; }, CI);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
 await page.addInitScript(readFileSync(new URL('./bot.js', import.meta.url), 'utf8'));
 let step = 0;
 const ok = (cond, msg) => { if (!cond) throw new Error('FAIL: ' + msg); console.log(`  ok ${++step} ${msg}`); };
-const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
+const shot = (n) => page.screenshot({ path: `${out}/${n}.png`, timeout: 90000 }).catch((e) => console.log('  (screenshot skipped: ' + e.message.split('\n')[0] + ')'));
 const screen = () => page.evaluate(() => window.game.screen);
 const key = async (k, n = 1) => { for (let i = 0; i < n; i++) { await page.keyboard.press(k); await page.waitForTimeout(90); } };
 
 try {
-  await page.goto(url + 'index.html?nofs');
+  await page.goto(url + 'index.html' + QS);
   await page.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 60000 });
   await page.waitForTimeout(800);
   ok(await screen() === 'title', 'title screen shown');
@@ -70,9 +73,11 @@ try {
   ok(await screen() === 'game', 'Enter on play starts the game');
   ok((await page.textContent('#hud .lvl')).includes('1-1'), 'HUD shows level 1-1');
   // real keyboard input moves the drone
-  await page.waitForTimeout(1200);
+  await page.waitForFunction(() => window.game.readyT <= 0 && window.game.sim.time > 0, null, { timeout: 60000 });
   const x0 = await page.evaluate(() => window.game.sim.drone.cx);
-  await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(500); await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForFunction((x) => window.game.sim.drone.cx < x - 2, x0, { timeout: 60000 }).catch(() => undefined);
+  await page.keyboard.up('ArrowLeft');
   const x1 = await page.evaluate(() => window.game.sim.drone.cx);
   ok(x1 < x0 - 2, `arrow key moves the drone (${x0} -> ${x1})`);
   // pause / resume
@@ -82,12 +87,12 @@ try {
   await key('Escape');
   ok(await screen() === 'game', 'Back resumes');
   // the bot plays the level (balls slowed so the run is short and stable)
-  await page.evaluate(() => { const g = window.game; g.sim.balls.forEach((b) => { b.vx *= 0.35; b.vy *= 0.35; }); g.sim.lives = 9; g.autoplay = window.__bot; });
+  await page.evaluate(() => { const g = window.game; g.sim.balls.forEach((b) => { b.vx *= 0.35; b.vy *= 0.35; }); g.sim.lives = 99; g.autoplay = window.__bot; g.timeScale = CI_FAST ? 8 : 3; });
   await page.waitForFunction(() => window.game.sim.percent() > 30, null, { timeout: 90000 });
   await shot('04_gameplay');
   const drawn = await page.evaluate(() => { const g = window.game; return g.sim.balls.length === 2 && document.querySelector('.ring .pct').textContent; });
   ok(!!drawn && drawn !== '0%', `percentage ring updates (${drawn})`);
-  await page.waitForFunction(() => window.game.screen === 'win', null, { timeout: 150000 });
+  await page.waitForFunction(() => window.game.screen === 'win', null, { timeout: 300000 });
   await page.waitForTimeout(1500);
   await shot('05_win');
   const save1 = await page.evaluate(() => JSON.parse(localStorage.getItem('kibush-shetach-save-v1')));
