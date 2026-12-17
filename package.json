@@ -1,0 +1,91 @@
+{
+  "name": "kibush-shetach",
+  "version": "1.0.0",
+  "description": "כיבוש שטח - משחק תלת-ממדי בסגנון Xonix",
+  "author": "IB Fix",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "homepage": "https://israelb014.github.io/kibush-shetach/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/israelb014/kibush-shetach.git"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4341",
+    "test": "vitest run",
+    "e2e": "node scripts/e2e.mjs",
+    "icons": "node scripts/icons.mjs"
+  },
+  "dependencies": {
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.1",
+    "electron-updater": "^6.3.9",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/cli": "^6.2.1",
+    "@fontsource/heebo": "^5.1.1",
+    "@types/three": "^0.170.0",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "playwright-core": "^1.48.2",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vitest": "^2.1.9"
+  },
+  "build": {
+    "appId": "com.ibfix.kibushshetach",
+    "productName": "Kibush Shetach",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "israelb014",
+        "repo": "kibush-shetach",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Kibush-Shetach-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "כיבוש שטח",
+      "artifactName": "Kibush-Shetach-Setup.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game",
+      "icon": "build/icons",
+      "artifactName": "Kibush-Shetach.${ext}",
+      "maintainer": "IB Fix <noreply@ibfix.local>",
+      "synopsis": "משחק כיבוש שטח בסגנון Xonix",
+      "desktop": {
+        "Name": "כיבוש שטח"
+      }
+    },
+    "appImage": {
+      "artifactName": "Kibush-Shetach.AppImage"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#050b12">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="כיבוש שטח - משחק תלת-ממדי בסגנון Xonix: צייר קווי ניאון, כבוש שטח והתחמק מכדורי האנרגיה">
+  <title>כיבוש שטח</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div id="hud" class="layer hidden"></div>
+  <div id="floaters" class="layer"></div>
+  <div id="screens" class="layer"></div>
+  <div id="flash"></div>
+  <div id="rotate"></div>
+  <div id="loading"><div>כיבוש שטח</div><div class="bar"><i></i></div></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

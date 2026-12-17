@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050b12">
+  <meta name="description" content="כיבוש שטח - הורדה ל-Windows, Linux ו-Android או משחק בדפדפן">
+  <meta property="og:title" content="כיבוש שטח">
+  <meta property="og:description" content="משחק תלת-ממדי בסגנון Xonix: צייר קווי ניאון, כבוש שטח והתחמק מכדורי האנרגיה">
+  <meta property="og:image" content="og.png">
+  <title>כיבוש שטח - הורדה</title>
+  <link rel="icon" href="icons/icon-192.png">
+</head>
+<body class="dl">
+  <main>
+    <div class="dl-logo"><span>כיבוש</span><span>שטח</span></div>
+    <p class="dl-sub">משחק תלת-ממדי בסגנון Xonix: צייר קווי ניאון, סגור שטחים והתחמק מכדורי האנרגיה. 5 עולמות, 50 שלבים.</p>
+    <a class="btn primary dl-play" id="play" href="./index.html"><span class="pi"></span><span>שחק בדפדפן</span></a>
+    <div class="dl-row">
+      <a class="btn dl-btn" id="dl-win" href="https://github.com/israelb014/kibush-shetach/releases/latest/download/Kibush-Shetach-Setup.exe"><span class="os">Windows</span><small>מתקין</small></a>
+      <a class="btn dl-btn" id="dl-linux" href="https://github.com/israelb014/kibush-shetach/releases/latest/download/Kibush-Shetach.AppImage"><span class="os">Linux</span><small>AppImage</small></a>
+      <a class="btn dl-btn" id="dl-android" href="https://github.com/israelb014/kibush-shetach/releases/latest/download/Kibush-Shetach.apk"><span class="os">Android</span><small>APK</small></a>
+    </div>
+    <img class="dl-shot" src="og.png" alt="צילום מסך מהמשחק">
+    <p class="dl-ver" id="ver"></p>
+    <p class="dl-note">ב-Android: אחרי ההורדה פתח את הקובץ ואשר התקנה ממקור זה. המשחק בודק בעצמו אם יש גרסה חדשה.</p>
+  </main>
+  <script type="module" src="/src/download.ts"></script>
+</body>
+</html>

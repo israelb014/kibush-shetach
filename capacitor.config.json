@@ -1,0 +1,7 @@
+{
+  "appId": "com.ibfix.kibushshetach",
+  "appName": "כיבוש שטח",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#050b12", "allowMixedContent": false },
+  "plugins": { "CapacitorHttp": { "enabled": false } }
+}
