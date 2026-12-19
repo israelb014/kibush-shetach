@@ -601,6 +601,8 @@ export class Game {
       else if (a === 'garage') this.showGarage();
       else this.showTitle();
     });
+    // drifting embers behind the panel, like the game-over mockup
+    for (let i = 0; i < 36; i++) el.prepend(h(`<i class="ember" style="left:${Math.random() * 100}vw;animation-duration:${3 + Math.random() * 4}s;animation-delay:${-Math.random() * 6}s;--dx:${(Math.random() - 0.5) * 120}px;scale:${0.5 + Math.random()}"></i>`));
     this.setScreen('lose', el, el.querySelector('[data-a="retry"]'), () => this.showTitle());
   }
 

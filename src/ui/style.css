@@ -296,3 +296,5 @@ body.kbd .dcard.focus { transform: scale(1.04); }
 .btn:hover { translate: 0 -1px; box-shadow: 0 0 calc(var(--s) * 2.2) rgba(60, 200, 255, .38), inset 0 1px 0 rgba(255, 255, 255, .18); }
 .btn:active { translate: 0 1px; filter: brightness(.92); }
 @media (prefers-reduced-motion: reduce) { .screen.entering, .screen.entering > *, .screen.leaving, .title.entering .logo { animation: none !important; } }
+.ember { position: absolute; bottom: -2vh; width: 5px; height: 5px; border-radius: 50%; background: #ffb062; box-shadow: 0 0 8px #ff6a1a, 0 0 16px #ff3a0a; pointer-events: none; animation: ember linear infinite; opacity: 0; }
+@keyframes ember { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(var(--dx), -105vh); opacity: 0; } }
