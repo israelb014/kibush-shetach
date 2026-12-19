@@ -4,7 +4,7 @@ import type { DroneId } from './render/models';
 import type { Quality } from './render/world3d';
 
 export type ControlType = 'gamepad' | 'touch' | 'keyboard';
-export interface Settings { music: boolean; musicVol: number; sfx: boolean; vibe: boolean; control: ControlType; quality: Quality }
+export interface Settings { music: boolean; musicVol: number; sfx: boolean; vibe: boolean; control: ControlType; quality: Quality; /** true until the player picks a quality by hand */ qualityAuto: boolean }
 export interface SaveData {
   unlocked: number;          // highest playable level (1-based)
   stars: number[];           // per level, 0..3
@@ -41,7 +41,7 @@ export function defaults(): SaveData {
     coins: 0,
     owned: ['basic'],
     drone: 'basic',
-    settings: { music: true, musicVol: 0.7, sfx: true, vibe: true, control: touchFirst() ? 'touch' : 'keyboard', quality: lowEnd() ? 'medium' : 'high' },
+    settings: { music: true, musicVol: 0.7, sfx: true, vibe: true, control: touchFirst() ? 'touch' : 'keyboard', quality: lowEnd() ? 'medium' : 'high', qualityAuto: true },
   };
 }
 

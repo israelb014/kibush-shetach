@@ -25,7 +25,7 @@ await page.evaluate(() => window.game.showLevels());
 await wait(2500);
 await shot('02_levels');
 // gameplay in three worlds
-for (const [n, name, lvl] of [[3, 'gameplay_lab', 3], [5, 'gameplay_space', 24], [6, 'gameplay_fire', 42]]) {
+for (const [n, name, lvl] of [[3, 'gameplay_lab', 3], ['5a', 'gameplay_factory', 14], [5, 'gameplay_space', 24], ['5b', 'gameplay_ice', 34], [6, 'gameplay_fire', 42]]) {
   await page.evaluate((l) => { const g = window.game; g.data.unlocked = 50; g.startLevel(l); g.autoplay = window.__bot; g.sim.balls.forEach((b) => { b.vx *= 0.4; b.vy *= 0.4; }); }, lvl);
   await wait(n === 3 ? 7000 : 6000);
   if (n === 6) await page.evaluate(() => { const s = window.game.sim; for (const k of ['shield', 'slow', 'life']) { const p = s.spawnPower(k); } });

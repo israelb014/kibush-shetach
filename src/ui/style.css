@@ -278,3 +278,21 @@ body.kbd .dcard.focus { transform: scale(1.04); }
   linear-gradient(rgba(60, 160, 220, .06) 1px, transparent 1px) 0 0 / 48px 48px,
   linear-gradient(90deg, rgba(60, 160, 220, .06) 1px, transparent 1px) 0 0 / 48px 48px,
   linear-gradient(180deg, #0c1c2c, #081422 60%, #0a1826); }
+
+/* ---------- screen transitions (individual scale/translate props so layout transforms are kept) ---------- */
+.screen.entering { animation: scrFade .28s ease-out both; }
+.screen.entering > * { animation: scrPop .42s cubic-bezier(.2, 1.25, .4, 1) both; }
+.screen.entering > *:nth-child(2) { animation-delay: .05s; }
+.screen.entering > *:nth-child(3) { animation-delay: .1s; }
+.screen.entering > *:nth-child(4) { animation-delay: .15s; }
+.screen.entering > *:nth-child(5) { animation-delay: .2s; }
+.screen.leaving { animation: scrOut .18s ease-in forwards; pointer-events: none; z-index: 0; }
+@keyframes scrFade { from { opacity: 0; } }
+@keyframes scrPop { from { opacity: 0; scale: .92; translate: 0 calc(var(--s) * 2); } }
+@keyframes scrOut { to { opacity: 0; scale: 1.04; } }
+.title.entering .logo { animation: logoIn .7s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes logoIn { from { opacity: 0; scale: 1.25; filter: blur(6px); } }
+/* button feel: lift on hover, press-in on click */
+.btn:hover { translate: 0 -1px; box-shadow: 0 0 calc(var(--s) * 2.2) rgba(60, 200, 255, .38), inset 0 1px 0 rgba(255, 255, 255, .18); }
+.btn:active { translate: 0 1px; filter: brightness(.92); }
+@media (prefers-reduced-motion: reduce) { .screen.entering, .screen.entering > *, .screen.leaving, .title.entering .logo { animation: none !important; } }

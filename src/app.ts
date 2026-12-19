@@ -3,7 +3,7 @@ import { App as CapApp } from '@capacitor/app';
 import { GOAL, LEVEL_COUNT, LEVELS_PER_WORLD, WORLDS, levelConfig } from './core/levels';
 import { Sim, type SimEvent } from './core/sim';
 import { coinsFor } from './core/scoring';
-import { World3D } from './render/world3d';
+import { World3D, detectQuality } from './render/world3d';
 import { POWER_COLORS, POWER_NAMES, type DroneId } from './render/models';
 import { Input } from './input';
 import { Nav, type NavKey } from './ui/nav';
@@ -71,7 +71,9 @@ export class Game {
   async start(): Promise<void> {
     await this.world.load();
     const qp = new URLSearchParams(location.search).get('quality');
+    if (this.data.settings.qualityAuto) this.data.settings.quality = detectQuality(this.world.renderer);
     this.world.setQuality(qp === 'low' || qp === 'medium' || qp === 'high' ? qp : this.data.settings.quality);
+    this.forcedQuality = !!qp;
     this.world.setDrone(this.data.drone);
     setAudio(this.data.settings);
     this.showTitle();
@@ -110,9 +112,15 @@ export class Game {
   // ---------------- screens ----------------
   private setScreen(name: ScreenName, el: HTMLElement | null, first: HTMLElement | null, back: (() => void) | null): void {
     this.screen = name;
-    this.screenEl?.remove();
+    // exit animation: the old screen fades out as an inert ghost, the new one pops in
+    const old = this.screenEl;
+    if (old && old !== el && old.isConnected) {
+      old.inert = true;
+      old.classList.add('leaving');
+      setTimeout(() => old.remove(), 190);
+    }
     this.screenEl = el;
-    if (el) this.layer.append(el);
+    if (el) { el.classList.add('entering'); this.layer.append(el); setTimeout(() => el.classList.remove('entering'), 700); }
     this.hud.classList.toggle('hidden', !(name === 'game' || name === 'pause'));
     this.nav.set(el, first, back);
     document.body.dataset.screen = name;
@@ -324,7 +332,7 @@ export class Game {
       const tg = t.closest<HTMLElement>('[data-t]');
       if (tg) { const k = tg.dataset.t as 'music' | 'sfx' | 'vibe'; s[k] = !s[k]; sync(); sfx.click(); if (k === 'vibe') vibrate(40, s.vibe); return; }
       const sb = t.closest<HTMLElement>('[data-seg] button');
-      if (sb) { const seg = sb.parentElement!.dataset.seg!; (s as unknown as Record<string, string>)[seg] = sb.dataset.v!; sync(); sfx.click(); return; }
+      if (sb) { const seg = sb.parentElement!.dataset.seg!; (s as unknown as Record<string, string>)[seg] = sb.dataset.v!; if (seg === 'quality') s.qualityAuto = false; sync(); sfx.click(); return; }
       const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
       if (a === 'save') close(true);
       else if (a === 'back') close(false);
@@ -631,7 +639,7 @@ export class Game {
     this.frameNo++;
     const draw = !this.lazy || this.frameNo % 20 === 0;
     this.fpsAcc.t += dt; this.fpsAcc.n++;
-    if (this.fpsAcc.t > 1) { this.fpsAcc.fps = this.fpsAcc.n / this.fpsAcc.t; this.fpsAcc.t = 0; this.fpsAcc.n = 0; }
+    if (this.fpsAcc.t > 1) { this.fpsAcc.fps = this.fpsAcc.n / this.fpsAcc.t; this.fpsAcc.t = 0; this.fpsAcc.n = 0; this.autoQuality(); }
     if (this.screen === 'garage') { this.world.updateGarage(dt); if (draw) this.world.render(); return; }
     if (this.screen === 'levels') { return; }
     const s = this.sim;
@@ -657,4 +665,19 @@ export class Game {
   }
 
   fps(): number { return this.fpsAcc.fps; }
+
+  /** Auto quality: while playing, step down one level after ~4 s below 45 fps (only if the player never chose a level). */
+  private slowSecs = 0;
+  private forcedQuality = false;
+  private autoQuality(): void {
+    const st = this.data.settings;
+    if (!st.qualityAuto || this.forcedQuality || this.lazy || this.screen !== 'game' || this.paused || document.hidden) { this.slowSecs = 0; return; }
+    this.slowSecs = this.fpsAcc.fps < 45 ? this.slowSecs + 1 : 0;
+    if (this.slowSecs >= 4 && st.quality !== 'low') {
+      st.quality = st.quality === 'high' ? 'medium' : 'low';
+      this.world.setQuality(st.quality);
+      save(this.data);
+      this.slowSecs = 0;
+    }
+  }
 }

@@ -157,3 +157,54 @@ export class Ribbon {
     this.mesh.visible = n >= 2;
   }
 }
+
+/** Camera-facing tapered trail behind a moving object (comet tails of the energy balls). */
+export class Trail3D {
+  readonly mesh: THREE.Mesh;
+  private pts: THREE.Vector3[] = [];
+  private pos: Float32Array;
+  private geo: THREE.BufferGeometry;
+  constructor(color: THREE.Color, private width: number, private n = 16, private spacing = 0.32) {
+    this.pos = new Float32Array(n * 2 * 3);
+    const k = new Float32Array(n * 2 * 2);
+    for (let i = 0; i < n; i++) { const f = i / (n - 1); k.set([f, -1, f, 1], i * 4); }
+    const idx: number[] = [];
+    for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    this.geo = new THREE.BufferGeometry();
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geo.setAttribute('k', new THREE.BufferAttribute(k, 2));
+    this.geo.setIndex(idx);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uC: { value: color } },
+      vertexShader: 'attribute vec2 k; varying vec2 vK; void main(){ vK=k; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: 'uniform vec3 uC; varying vec2 vK; void main(){ float e=1.0-abs(vK.y); float a=pow(1.0-vK.x,1.3)*e*e*(3.0-2.0*e); vec3 c=mix(uC,vec3(1.0),pow(1.0-vK.x,5.0)*0.7*e); gl_FragColor=vec4(c*a*1.5,1.0); }',
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide,
+    });
+    this.mesh = new THREE.Mesh(this.geo, mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 2;
+  }
+  push(p: THREE.Vector3): void {
+    const P = this.pts;
+    if (P[0] && P[0].distanceToSquared(p) > 25) P.length = 0; // teleported: restart
+    if (!P.length) { P.push(p.clone(), p.clone()); return; }
+    // the head follows the object; a new fixed point is dropped every `spacing` units
+    P[0].copy(p);
+    if (P[0].distanceToSquared(P[1]) > this.spacing * this.spacing) { P.unshift(p.clone()); if (P.length > this.n) P.length = this.n; }
+  }
+  update(cam: THREE.Vector3): void {
+    const n = this.n, P = this.pts;
+    const d = new THREE.Vector3(), v = new THREE.Vector3(), side = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      const p = P[Math.min(i, P.length - 1)];
+      if (!p) { this.pos.fill(0); break; }
+      const a = P[Math.max(0, Math.min(i, P.length - 1) - 1)], b = P[Math.min(P.length - 1, i + 1)];
+      d.subVectors(a, b); if (d.lengthSq() < 1e-6) d.set(1, 0, 0);
+      v.subVectors(cam, p);
+      side.crossVectors(d, v).normalize().multiplyScalar(this.width * 0.5 * (1 - (i / n) * 0.75));
+      this.pos.set([p.x - side.x, p.y - side.y, p.z - side.z, p.x + side.x, p.y + side.y, p.z + side.z], i * 6);
+    }
+    (this.geo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+  }
+  dispose(): void { this.geo.dispose(); (this.mesh.material as THREE.Material).dispose(); }
+}
